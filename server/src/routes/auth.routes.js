@@ -8,9 +8,11 @@ import {
   googleCallback,
   completeProfile,
   getMe,
+  updateProfile,
 } from '../controllers/auth.controller.js';
 
 import protect from '../middleware/auth.middleware.js';
+import { requireCompleteProfile } from '../middleware/profile.middleware.js';
 import { authLimiter } from '../middleware/rateLimit.middleware.js';
 
 const router = express.Router();
@@ -26,5 +28,6 @@ router.get('/google/callback', googleCallback);
 // Protected routes
 router.get('/me', protect, getMe);
 router.patch('/complete-profile', protect, completeProfile);
+router.patch('/profile', protect, requireCompleteProfile, updateProfile);
 
 export default router;

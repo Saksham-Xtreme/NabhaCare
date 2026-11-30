@@ -12,12 +12,12 @@ import {
 
 const router = express.Router();
 
+// Doctor‑only endpoints (must precede /:id)
+router.get('/profile/me', protect, requireCompleteProfile, authorizeRoles('DOCTOR'), getMyProfile);
+router.patch('/profile', protect, requireCompleteProfile, authorizeRoles('DOCTOR'), updateMyProfile);
+
 // Public endpoints
 router.get('/', getDoctors);
 router.get('/:id', getDoctorById);
-
-// Doctor‑only endpoints
-router.get('/profile/me', protect, requireCompleteProfile, authorizeRoles('DOCTOR'), getMyProfile);
-router.patch('/profile', protect, requireCompleteProfile, authorizeRoles('DOCTOR'), updateMyProfile);
 
 export default router;

@@ -132,7 +132,7 @@ export const createAppointment = async (req, res) => {
     await newAppt.save();
 
     // Populate for response
-    await newAppt.populate('patient').populate({ path: 'doctor', populate: { path: 'user' } }).execPopulate();
+    await newAppt.populate(['patient', { path: 'doctor', populate: { path: 'user' } }]);
     return res.status(201).json({ success: true, data: formatAppointment(newAppt) });
   } catch (error) {
     // Duplicate key => slot conflict
@@ -296,7 +296,7 @@ export const updateAppointmentStatus = async (req, res) => {
     appointment.status = status;
     // If moving to REJECTED or CANCELLED, optionally capture reason (not stored in schema currently)
     await appointment.save();
-    const populated = await appointment.populate('patient').populate({ path: 'doctor', populate: { path: 'user' } }).execPopulate();
+    const populated = await appointment.populate(['patient', { path: 'doctor', populate: { path: 'user' } }]);
     return res.status(200).json({ success: true, data: formatAppointment(populated) });
   } catch (error) {
     console.error('Error updating appointment status:', error);
@@ -337,7 +337,7 @@ export const cancelAppointment = async (req, res) => {
     appointment.cancelledBy = req.user.id;
     appointment.cancellationReason = reason.trim();
     await appointment.save();
-    const populated = await appointment.populate('patient').populate({ path: 'doctor', populate: { path: 'user' } }).execPopulate();
+    const populated = await appointment.populate(['patient', { path: 'doctor', populate: { path: 'user' } }]);
     return res.status(200).json({ success: true, data: formatAppointment(populated) });
   } catch (error) {
     console.error('Error cancelling appointment:', error);
@@ -369,10 +369,43 @@ export const completeAppointment = async (req, res) => {
     }
     appointment.status = 'COMPLETED';
     await appointment.save();
-    const populated = await appointment.populate('patient').populate({ path: 'doctor', populate: { path: 'user' } }).execPopulate();
+    const populated = await appointment.populate(['patient', { path: 'doctor', populate: { path: 'user' } }]);
     return res.status(200).json({ success: true, data: formatAppointment(populated) });
   } catch (error) {
     console.error('Error completing appointment:', error);
     return res.status(500).json({ success: false, message: 'Failed to complete appointment' });
+  }
+};
+
+/**
+ * AUTHENTICATED: Get booked 30-minute slot timestamps for a doctor on a given date (YYYY-MM-DD)
+ * Exposes only ISO timestamps of active (PENDING/APPROVED) appointments; no patient data exposed.
+ */
+export const getBookedSlots = async (req, res) => {
+  try {
+    const { doctorId, date } = req.query;
+    if (!doctorId || !mongoose.Types.ObjectId.isValid(doctorId)) {
+      return res.status(400).json({ success: false, message: 'Valid doctorId is required' });
+    }
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return res.status(400).json({ success: false, message: 'Valid date (YYYY-MM-DD) is required' });
+    }
+
+    const startOfDay = new Date(`${date}T00:00:00.000Z`);
+    const endOfDay = new Date(`${date}T23:59:59.999Z`);
+
+    const appointments = await Appointment.find({
+      doctor: doctorId,
+      status: { $in: ['PENDING', 'APPROVED'] },
+      appointmentDate: { $gte: startOfDay, $lte: endOfDay },
+    }).select('appointmentDate');
+
+    return res.status(200).json({
+      success: true,
+      data: appointments.map((a) => a.appointmentDate.toISOString()),
+    });
+  } catch (error) {
+    console.error('Error fetching booked slots:', error);
+    return res.status(500).json({ success: false, message: 'Failed to retrieve booked slots' });
   }
 };

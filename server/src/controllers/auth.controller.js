@@ -42,6 +42,21 @@ const generateToken = (user) => {
 // AUTH RESPONSE
 // --------------------------------------------------
 
+const formatUserResponse = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  phone: user.phone,
+  role: user.role,
+  authProvider: user.authProvider,
+  isProfileComplete: user.isProfileComplete,
+  dateOfBirth: user.dateOfBirth || null,
+  gender: user.gender || 'PREFER_NOT_TO_SAY',
+  address: user.address || { village: '', district: '', state: 'Punjab', pincode: '' },
+  profileImage: user.profileImage || { publicId: null, secureUrl: null },
+  createdAt: user.createdAt,
+});
+
 const sendAuthResponse = (
   res,
   user,
@@ -52,15 +67,7 @@ const sendAuthResponse = (
     success: true,
     message,
     token: generateToken(user),
-    user: {
-      id: user._id,
-      name: user.name,
-      email: user.email,
-      phone: user.phone,
-      role: user.role,
-      authProvider: user.authProvider,
-      isProfileComplete: user.isProfileComplete,
-    },
+    user: formatUserResponse(user),
   });
 };
 
@@ -605,15 +612,7 @@ export const completeProfile = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: 'Profile completed successfully',
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        authProvider: user.authProvider,
-        isProfileComplete: user.isProfileComplete,
-      },
+      user: formatUserResponse(user),
     });
 
   } catch (error) {
@@ -663,15 +662,7 @@ export const getMe = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        authProvider: user.authProvider,
-        isProfileComplete: user.isProfileComplete,
-      },
+      user: formatUserResponse(user),
     });
 
   } catch (error) {
@@ -680,6 +671,83 @@ export const getMe = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Could not fetch user profile',
+    });
+  }
+};
+
+// --------------------------------------------------
+// UPDATE OWN PROFILE (AUTHENTICATED)
+// PATCH /api/auth/profile
+// --------------------------------------------------
+
+export const updateProfile = async (req, res) => {
+  try {
+    const allowedFields = ['name', 'phone', 'dateOfBirth', 'gender', 'address'];
+    const forbiddenFields = ['role', 'email', 'authProvider', 'passwordHash', 'googleId', 'isActive', 'isProfileComplete'];
+
+    for (const field of forbiddenFields) {
+      if (field in req.body) {
+        return res.status(403).json({
+          success: false,
+          message: `Updating ${field} is not permitted`,
+        });
+      }
+    }
+
+    const user = await User.findById(req.user.id);
+    if (!user || !user.isActive) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found or inactive',
+      });
+    }
+
+    let hasUpdates = false;
+    for (const key of allowedFields) {
+      if (key in req.body && req.body[key] !== undefined) {
+        if (key === 'address' && typeof req.body.address === 'object' && req.body.address !== null) {
+          user.address = {
+            village: req.body.address.village ?? user.address?.village ?? '',
+            district: req.body.address.district ?? user.address?.district ?? '',
+            state: req.body.address.state ?? user.address?.state ?? 'Punjab',
+            pincode: req.body.address.pincode ?? user.address?.pincode ?? '',
+          };
+          hasUpdates = true;
+        } else if (key === 'dateOfBirth') {
+          user.dateOfBirth = req.body.dateOfBirth || null;
+          hasUpdates = true;
+        } else {
+          user[key] = req.body[key];
+          hasUpdates = true;
+        }
+      }
+    }
+
+    if (!hasUpdates) {
+      return res.status(400).json({
+        success: false,
+        message: 'No valid profile fields provided for update',
+      });
+    }
+
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      user: formatUserResponse(user),
+    });
+  } catch (error) {
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+    console.error('Update profile error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Could not update profile',
     });
   }
 };

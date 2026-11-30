@@ -130,6 +130,21 @@ export const getDoctorById = async (req, res) => {
   }
 };
 
+// Helper to format private doctor data for the doctor's own profile
+const formatDoctorPrivate = (doc) => {
+  const base = formatDoctor(doc);
+  const user = doc.user || {};
+  return {
+    ...base,
+    email: user.email,
+    phone: user.phone,
+    registrationNumber: doc.registrationNumber,
+    verificationStatus: doc.verificationStatus,
+    verifiedAt: doc.verifiedAt,
+    rejectionReason: doc.rejectionReason || '',
+  };
+};
+
 /**
  * GET /api/doctors/profile/me
  * Return the logged‑in doctor profile
@@ -140,7 +155,7 @@ export const getMyProfile = async (req, res) => {
     if (!doctor) {
       return res.status(404).json({ success: false, message: 'Doctor profile not found' });
     }
-    res.status(200).json({ success: true, data: formatDoctor(doctor) });
+    res.status(200).json({ success: true, data: formatDoctorPrivate(doctor) });
   } catch (error) {
     console.error('Error fetching my doctor profile:', error);
     res.status(500).json({ success: false, message: 'Failed to retrieve profile' });
@@ -190,8 +205,9 @@ export const updateMyProfile = async (req, res) => {
     // Apply updates
     Object.assign(doctor, updates);
     await doctor.save();
+    await doctor.populate('user');
 
-    res.status(200).json({ success: true, data: formatDoctor(doctor) });
+    res.status(200).json({ success: true, data: formatDoctorPrivate(doctor) });
   } catch (error) {
     console.error('Error updating doctor profile:', error);
     res.status(500).json({ success: false, message: 'Failed to update profile' });

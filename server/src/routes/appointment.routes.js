@@ -11,11 +11,13 @@ import {
   updateAppointmentStatus,
   cancelAppointment,
   completeAppointment,
+  getBookedSlots,
 } from '../controllers/appointment.controller.js';
 
 const router = express.Router();
 
 // Patient routes
+router.get('/booked-slots', protect, requireCompleteProfile, getBookedSlots);
 router.post('/', protect, requireCompleteProfile, authorizeRoles('PATIENT'), createAppointment);
 router.get('/my', protect, requireCompleteProfile, authorizeRoles('PATIENT'), getMyAppointments);
 router.patch('/:id/cancel', protect, requireCompleteProfile, authorizeRoles('PATIENT', 'DOCTOR'), cancelAppointment);

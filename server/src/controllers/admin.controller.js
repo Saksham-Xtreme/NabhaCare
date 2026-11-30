@@ -4,6 +4,7 @@
 import mongoose from 'mongoose';
 import Doctor from '../models/Doctor.js';
 import User from '../models/User.js';
+import Appointment from '../models/Appointment.js';
 
 /** Helper to format user data for admin responses (exclude sensitive fields) */
 const formatUser = (user) => {
@@ -244,5 +245,225 @@ export const updateUserStatus = async (req, res) => {
   } catch (error) {
     console.error('Error updating user status:', error);
     res.status(500).json({ success: false, message: 'Failed to update user status' });
+  }
+};
+
+/**
+ * GET /api/admin/stats
+ * Platform-wide real statistics for the admin dashboard.
+ */
+export const getAdminStats = async (req, res) => {
+  try {
+    const [
+      totalUsers,
+      totalPatients,
+      totalDoctors,
+      pendingDoctors,
+      verifiedDoctors,
+      rejectedDoctors,
+      totalAppointments,
+      pendingAppointments,
+      approvedAppointments,
+      completedAppointments,
+    ] = await Promise.all([
+      User.countDocuments({}),
+      User.countDocuments({ role: 'PATIENT' }),
+      Doctor.countDocuments({}),
+      Doctor.countDocuments({ verificationStatus: 'PENDING' }),
+      Doctor.countDocuments({ verificationStatus: 'VERIFIED' }),
+      Doctor.countDocuments({ verificationStatus: 'REJECTED' }),
+      Appointment.countDocuments({}),
+      Appointment.countDocuments({ status: 'PENDING' }),
+      Appointment.countDocuments({ status: 'APPROVED' }),
+      Appointment.countDocuments({ status: 'COMPLETED' }),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        totalUsers,
+        totalPatients,
+        totalDoctors,
+        pendingDoctors,
+        verifiedDoctors,
+        rejectedDoctors,
+        totalAppointments,
+        pendingAppointments,
+        approvedAppointments,
+        completedAppointments,
+      },
+    });
+  } catch (error) {
+    console.error('Error fetching admin stats:', error);
+    res.status(500).json({ success: false, message: 'Failed to retrieve platform statistics' });
+  }
+};
+
+/**
+ * GET /api/admin/doctors
+ * List all doctors with optional verificationStatus and search filters.
+ */
+export const getAllDoctors = async (req, res) => {
+  try {
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 10;
+    const skip = (page - 1) * limit;
+
+    const match = {};
+    if (req.query.verificationStatus && ['PENDING', 'VERIFIED', 'REJECTED'].includes(req.query.verificationStatus)) {
+      match.verificationStatus = req.query.verificationStatus;
+    }
+
+    const pipeline = [
+      { $match: match },
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'user',
+          foreignField: '_id',
+          as: 'user',
+        },
+      },
+      { $unwind: '$user' },
+    ];
+
+    if (req.query.search) {
+      const regex = new RegExp(req.query.search, 'i');
+      pipeline.push({
+        $match: {
+          $or: [
+            { 'user.name': regex },
+            { 'user.email': regex },
+            { specialization: regex },
+            { registrationNumber: regex },
+          ],
+        },
+      });
+    }
+
+    const [countRes, doctors] = await Promise.all([
+      Doctor.aggregate([...pipeline, { $count: 'total' }]),
+      Doctor.aggregate([...pipeline, { $sort: { createdAt: -1 } }, { $skip: skip }, { $limit: limit }]),
+    ]);
+
+    const total = countRes[0]?.total || 0;
+    res.status(200).json({
+      success: true,
+      page,
+      limit,
+      total,
+      data: doctors.map(formatDoctorAdmin),
+    });
+  } catch (error) {
+    console.error('Error fetching all doctors:', error);
+    res.status(500).json({ success: false, message: 'Failed to retrieve doctors' });
+  }
+};
+
+/**
+ * GET /api/admin/doctors/:id
+ * Get single doctor details for admin review.
+ */
+export const getDoctorByIdAdmin = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid doctor ID' });
+    }
+    const doctor = await Doctor.findById(id).populate('user').exec();
+    if (!doctor) {
+      return res.status(404).json({ success: false, message: 'Doctor not found' });
+    }
+    res.status(200).json({ success: true, data: formatDoctorAdmin(doctor) });
+  } catch (error) {
+    console.error('Error fetching doctor details:', error);
+    res.status(500).json({ success: false, message: 'Failed to retrieve doctor details' });
+  }
+};
+
+/**
+ * GET /api/admin/users/:id
+ * Get single user details for admin review.
+ */
+export const getUserByIdAdmin = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid user ID' });
+    }
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    res.status(200).json({
+      success: true,
+      data: {
+        ...formatUser(user),
+        authProvider: user.authProvider,
+        dateOfBirth: user.dateOfBirth,
+        gender: user.gender,
+        createdAt: user.createdAt,
+      },
+    });
+  } catch (error) {
+    console.error('Error fetching user details:', error);
+    res.status(500).json({ success: false, message: 'Failed to retrieve user details' });
+  }
+};
+
+/**
+ * GET /api/admin/appointments
+ * Administrative appointment monitoring (excludes sensitive medical notes/records).
+ */
+export const getAdminAppointments = async (req, res) => {
+  try {
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 20;
+    const skip = (page - 1) * limit;
+
+    const filter = {};
+    if (req.query.status && ['PENDING', 'APPROVED', 'REJECTED', 'COMPLETED', 'CANCELLED'].includes(req.query.status)) {
+      filter.status = req.query.status;
+    }
+
+    const [total, appointments] = await Promise.all([
+      Appointment.countDocuments(filter),
+      Appointment.find(filter)
+        .sort({ appointmentDate: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate('patient', 'name email role')
+        .populate({
+          path: 'doctor',
+          select: 'specialization verificationStatus user',
+          populate: { path: 'user', select: 'name email' },
+        })
+        .select('patient doctor appointmentDate status consultationMode createdAt')
+        .exec(),
+    ]);
+
+    const data = appointments.map((appt) => ({
+      id: appt._id,
+      appointmentDate: appt.appointmentDate,
+      status: appt.status,
+      consultationMode: appt.consultationMode,
+      createdAt: appt.createdAt,
+      patient: appt.patient
+        ? { id: appt.patient._id, name: appt.patient.name, email: appt.patient.email }
+        : null,
+      doctor: appt.doctor
+        ? {
+            id: appt.doctor._id,
+            name: appt.doctor.user?.name || 'Doctor',
+            specialization: appt.doctor.specialization,
+            verificationStatus: appt.doctor.verificationStatus,
+          }
+        : null,
+    }));
+
+    res.status(200).json({ success: true, page, limit, total, data });
+  } catch (error) {
+    console.error('Error fetching admin appointments:', error);
+    res.status(500).json({ success: false, message: 'Failed to retrieve appointments' });
   }
 };

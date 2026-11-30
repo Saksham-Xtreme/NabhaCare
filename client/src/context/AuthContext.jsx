@@ -13,6 +13,7 @@ import {
   loginUser,
   registerUser,
 } from '../services/authService';
+import { updateProfile as updateProfileRequest } from '../services/userService';
 
 const AuthContext = createContext(null);
 
@@ -107,6 +108,12 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
+  const updateUserProfile = useCallback(async (payload) => {
+    const data = await updateProfileRequest(payload);
+    setUser(data.user);
+    return data;
+  }, []);
+
   const logout = useCallback(() => {
     clearSession();
   }, [clearSession]);
@@ -122,6 +129,7 @@ export function AuthProvider({ children }) {
       login,
       handleOAuthCallback,
       completeProfile,
+      updateUserProfile,
       logout,
       refreshUser: initializeAuth,
     }),
@@ -132,6 +140,7 @@ export function AuthProvider({ children }) {
       login,
       handleOAuthCallback,
       completeProfile,
+      updateUserProfile,
       logout,
       initializeAuth,
     ]

@@ -82,8 +82,12 @@ export const getPatientHistory = async (req, res, next) => {
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
-        .populate('doctor', 'name specialization')
-        .populate('appointment', 'date mode'),
+        .populate({
+          path: 'doctor',
+          select: 'specialization qualification user',
+          populate: { path: 'user', select: 'name' },
+        })
+        .populate('appointment', 'appointmentDate consultationMode status'),
       MedicalRecord.countDocuments({ patient: patientId }),
     ]);
 
@@ -113,9 +117,13 @@ export const getMedicalRecordById = async (req, res, next) => {
       throw new Error('Invalid record id');
     }
     const record = await MedicalRecord.findById(id)
-      .populate('doctor', 'name specialization')
+      .populate({
+        path: 'doctor',
+        select: 'specialization qualification user',
+        populate: { path: 'user', select: 'name' },
+      })
       .populate('patient', 'name email')
-      .populate('appointment', 'date mode status');
+      .populate('appointment', 'appointmentDate consultationMode status');
 
     if (!record) {
       res.status(404);
@@ -125,10 +133,18 @@ export const getMedicalRecordById = async (req, res, next) => {
     // Authorization: patient can see own, doctor can see if they created it
     const userId = req.user.id;
     const userRole = req.user.role;
-    if (
-      (userRole === 'PATIENT' && !record.patient.equals(userId)) ||
-      (userRole === 'DOCTOR' && !record.doctor.equals(userId))
-    ) {
+    if (userRole === 'PATIENT') {
+      if (!record.patient._id.equals(userId)) {
+        res.status(403);
+        throw new Error('Not authorized to view this record');
+      }
+    } else if (userRole === 'DOCTOR') {
+      const doctor = await Doctor.findOne({ user: userId }).select('_id');
+      if (!doctor || !record.doctor._id.equals(doctor._id)) {
+        res.status(403);
+        throw new Error('Not authorized to view this record');
+      }
+    } else {
       res.status(403);
       throw new Error('Not authorized to view this record');
     }
@@ -168,7 +184,7 @@ export const getDoctorPatientRecords = async (req, res, next) => {
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
-        .populate('appointment', 'date mode status'),
+        .populate('appointment', 'appointmentDate consultationMode status'),
       MedicalRecord.countDocuments({ patient: patientId, doctor: doctor._id }),
     ]);
 
@@ -209,7 +225,7 @@ export const getDoctorMyRecords = async (req, res, next) => {
         .skip(skip)
         .limit(limit)
         .populate('patient', 'name email')
-        .populate('appointment', 'date mode status'),
+        .populate('appointment', 'appointmentDate consultationMode status'),
       MedicalRecord.countDocuments({ doctor: doctor._id }),
     ]);
 
