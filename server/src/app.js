@@ -5,6 +5,11 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 
 import authRoutes from './routes/auth.routes.js';
+import doctorRoutes from './routes/doctor.routes.js';
+import adminRoutes from './routes/admin.routes.js';
+import appointmentRoutes from './routes/appointment.routes.js';
+import medicalRecordRoutes from './routes/medicalRecord.routes.js';
+import medicalDocumentRoutes from './routes/medicalDocument.routes.js';
 
 import errorHandler from './middleware/error.middleware.js';
 import notFound from './middleware/notFound.middleware.js';
@@ -31,7 +36,7 @@ app.use(
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// Cookie parsing (Google OAuth state validation)
+// Cookie parsing
 app.use(cookieParser());
 
 // Health check
@@ -45,16 +50,19 @@ app.get('/api/health', (req, res) => {
 
 // API routes
 app.use('/api/auth', authRoutes);
+app.use('/api/doctors', doctorRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/appointments', appointmentRoutes);
+app.use('/api/medical-records', medicalRecordRoutes);
+app.use('/api/medical-documents', medicalDocumentRoutes);
 
 // Root route
 app.get('/', (req, res) => {
   res.send('Welcome to NabhaCare Backend');
 });
 
-// Handle unknown routes
+// Error handling
 app.use(notFound);
-
-// Centralized error handler (must be last)
 app.use(errorHandler);
 
 export default app;

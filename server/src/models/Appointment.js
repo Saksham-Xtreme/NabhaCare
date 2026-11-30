@@ -3,33 +3,23 @@ import mongoose from 'mongoose';
 
 const appointmentSchema = new mongoose.Schema(
   {
-    // Patient reference
     patient: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
     },
 
-    // Doctor profile reference
     doctor: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Doctor',
       required: true,
     },
 
-    // Appointment date and time
     appointmentDate: {
       type: Date,
       required: [true, 'Appointment date is required'],
-      validate: {
-        validator: function (value) {
-          return value > new Date();
-        },
-        message: 'Appointment date must be in the future',
-      },
     },
 
-    // Reason for consultation
     reason: {
       type: String,
       required: [true, 'Reason for appointment is required'],
@@ -38,7 +28,6 @@ const appointmentSchema = new mongoose.Schema(
       maxlength: 500,
     },
 
-    // Appointment status
     status: {
       type: String,
       enum: [
@@ -51,7 +40,6 @@ const appointmentSchema = new mongoose.Schema(
       default: 'PENDING',
     },
 
-    // Consultation mode
     consultationMode: {
       type: String,
       enum: ['PHONE', 'MEETING_LINK'],
@@ -64,7 +52,6 @@ const appointmentSchema = new mongoose.Schema(
       default: null,
     },
 
-    // Cancellation information
     cancelledBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -84,22 +71,28 @@ const appointmentSchema = new mongoose.Schema(
   }
 );
 
-// Query indexes
+// Patient appointment history
 appointmentSchema.index({
   patient: 1,
   appointmentDate: -1,
 });
 
-appointmentSchema.index({
-  doctor: 1,
-  appointmentDate: 1,
-});
-
-appointmentSchema.index({
-  doctor: 1,
-  status: 1,
-  appointmentDate: 1,
-});
+// Prevent duplicate active appointments for the same doctor and start time
+appointmentSchema.index(
+  {
+    doctor: 1,
+    appointmentDate: 1,
+  },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: {
+        $in: ['PENDING', 'APPROVED'],
+      },
+    },
+    name: 'unique_active_doctor_appointment_slot',
+  }
+);
 
 const Appointment = mongoose.model(
   'Appointment',
