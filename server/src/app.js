@@ -1,25 +1,38 @@
 
 import express from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+
+import authRoutes from './routes/auth.routes.js';
+
+import errorHandler from './middleware/error.middleware.js';
+import notFound from './middleware/notFound.middleware.js';
 
 const app = express();
 
-// CORS configuration
-const corsOptions = {
-  origin: [
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-  ],
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  credentials: true,
-};
+// Security headers
+app.use(helmet());
 
-app.use(cors(corsOptions));
+// CORS
+app.use(
+  cors({
+    origin: [
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+    ],
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
 
-// Body parsing middleware
-app.use(express.json());
+// Request parsing
+app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
+
+// Cookie parsing (Google OAuth state validation)
+app.use(cookieParser());
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -30,17 +43,18 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// API routes
+app.use('/api/auth', authRoutes);
+
 // Root route
 app.get('/', (req, res) => {
   res.send('Welcome to NabhaCare Backend');
 });
 
-// 404 handler
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: 'API route not found',
-  });
-});
+// Handle unknown routes
+app.use(notFound);
+
+// Centralized error handler (must be last)
+app.use(errorHandler);
 
 export default app;
