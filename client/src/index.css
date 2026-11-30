@@ -1,10 +1,140 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------
+   NabhaCare design tokens — "Forest & Sage"
+   An earthy, editorial palette layered over the existing clinical
+   data model. Tailwind v4 picks these up automatically as
+   bg-forest, text-sage, font-display, etc.
+------------------------------------------------------------------ */
+@theme {
+  --color-cream: #fefae0;
+  --color-olive: #e9edc9;
+  --color-sage: #ccd5ae;
+  --color-moss: #a3b18a;
+  --color-forest: #01472e;
+  --color-forest-deep: #012e1d;
+
+  --font-display: "Anton", sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+}
+
 * {
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
-  font-family: Inter, system-ui, sans-serif;
+  background: var(--color-cream);
+  color: var(--color-forest);
+  font-family: var(--font-sans);
+  position: relative;
+}
+
+/* Visible, accessible focus ring everywhere */
+:focus-visible {
+  outline: 2px solid var(--color-forest);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------
+   Fixed fractal-noise overlay — kept subtle (4%) across every page
+------------------------------------------------------------------ */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.04;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Motion — one orchestrated reveal language, used deliberately
+------------------------------------------------------------------ */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal {
+  animation: reveal-up 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.word-in {
+  display: inline-block;
+  animation: word-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes float {
+
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-16px) rotate(3deg);
+  }
+}
+
+.floaty {
+  animation: float 7s ease-in-out infinite;
+}
+
+.floaty-delay {
+  animation: float 7s ease-in-out infinite;
+  animation-delay: 1.4s;
+}
+
+@keyframes pulse-dot {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.pulse-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
 }

@@ -11,7 +11,7 @@ export default function Header() {
   const navLinks = [
     { to: '/', label: 'Home' },
     { to: '/find-doctors', label: 'Find Doctors' },
-    { to: '/about', label: 'About Us' },
+    { to: '/about', label: 'About' },
     { to: '/contact', label: 'Contact' },
   ];
 
@@ -26,105 +26,110 @@ export default function Header() {
   };
 
   return (
-    <header className="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
-        <Link to="/" className="flex items-center space-x-2">
-          <svg
-            className="h-8 w-8 text-blue-700"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-          >
-            <path d="M12 0C5.373 0 0 5.373 0 12c0 4.717 2.815 8.757 6.905 10.595L12 24l5.095-1.405C21.185 20.757 24 16.717 24 12 24 5.373 18.627 0 12 0z" />
-          </svg>
-          <span className="font-semibold text-xl text-blue-700">NabhaCare</span>
+    <header className="fixed top-0 inset-x-0 z-50 h-20 flex items-center">
+      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+        {/* Logo */}
+        <Link
+          to="/"
+          className="font-sans font-extrabold text-lg tracking-tight text-forest"
+        >
+          <span className="text-moss">-</span>NABHACARE
         </Link>
 
-        {/* Desktop menu */}
-        <nav className="hidden md:flex space-x-4 items-center">
+        {/* Desktop pill nav */}
+        <nav
+          className="hidden md:flex items-center gap-1 px-2 py-2 rounded-full border border-forest/10"
+          style={{ background: 'rgba(254,250,224,0.65)', backdropFilter: 'blur(16px)' }}
+        >
           {navLinks.map((link) => (
             <Link
               key={link.to}
               to={link.to}
-              className="text-slate-600 hover:text-blue-600 transition"
+              className="px-4 py-2 rounded-full text-[11px] font-bold uppercase tracking-[0.2em] text-forest/70 hover:text-forest hover:bg-white/60 transition"
             >
               {link.label}
             </Link>
           ))}
+        </nav>
 
+        {/* Desktop actions */}
+        <div className="hidden md:flex items-center gap-3">
           {isAuthenticated ? (
             <>
               <Link
                 to={dashboardTarget}
-                className="ml-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition"
+                className="px-5 py-2.5 rounded-full bg-forest text-cream text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-forest-deep transition"
               >
                 Dashboard
               </Link>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="ml-2 inline-flex items-center space-x-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-md hover:bg-slate-100 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-forest/20 text-forest text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-forest/5 transition cursor-pointer"
               >
-                <LogOut className="h-4 w-4" />
-                <span>Logout</span>
+                <LogOut className="h-3.5 w-3.5" />
+                Logout
               </button>
             </>
           ) : (
             <>
               <Link
                 to="/login"
-                className="ml-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition"
+                className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-forest/80 hover:text-forest transition"
               >
-                Login
+                Sign in
               </Link>
               <Link
                 to="/register"
-                className="ml-2 px-4 py-2 bg-teal-600 text-white rounded-md hover:bg-teal-700 transition"
+                className="px-5 py-2.5 rounded-full bg-forest text-cream text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-forest-deep transition"
               >
                 Get Started
               </Link>
             </>
           )}
-        </nav>
+        </div>
 
-        {/* Mobile menu button */}
+        {/* Mobile toggle */}
         <button
-          className="md:hidden p-2 rounded-md hover:bg-slate-100"
+          className="md:hidden p-2 rounded-full border border-forest/15 text-forest"
           onClick={() => setOpen(!open)}
           aria-label="Toggle menu"
+          aria-expanded={open}
         >
-          {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
-      {/* Mobile menu */}
+      {/* Mobile full-screen overlay */}
       {open && (
-        <nav className="md:hidden bg-white border-t border-slate-200">
-          <div className="px-2 pt-2 pb-3 space-y-1">
+        <nav className="md:hidden fixed inset-0 top-20 bg-cream z-40 flex flex-col px-6 py-10">
+          <div className="flex-1 flex flex-col justify-center gap-2">
             {navLinks.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
-                className="block px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-slate-100"
                 onClick={() => setOpen(false)}
+                className="font-display text-4xl leading-none text-forest py-3 border-b border-forest/10"
               >
                 {link.label}
               </Link>
             ))}
+          </div>
 
+          <div className="flex flex-col gap-3 pb-4">
             {isAuthenticated ? (
               <>
                 <Link
                   to={dashboardTarget}
-                  className="block w-full text-center px-3 py-2 mt-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
                   onClick={() => setOpen(false)}
+                  className="w-full text-center py-3.5 rounded-full bg-forest text-cream text-[11px] font-bold uppercase tracking-[0.2em]"
                 >
                   Dashboard
                 </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="block w-full text-center px-3 py-2 mt-1 border border-slate-300 text-slate-700 rounded-md hover:bg-slate-100"
+                  className="w-full text-center py-3.5 rounded-full border border-forest/20 text-forest text-[11px] font-bold uppercase tracking-[0.2em]"
                 >
                   Logout
                 </button>
@@ -133,15 +138,15 @@ export default function Header() {
               <>
                 <Link
                   to="/login"
-                  className="block w-full text-center px-3 py-2 mt-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
                   onClick={() => setOpen(false)}
+                  className="w-full text-center py-3.5 rounded-full border border-forest/20 text-forest text-[11px] font-bold uppercase tracking-[0.2em]"
                 >
-                  Login
+                  Sign in
                 </Link>
                 <Link
                   to="/register"
-                  className="block w-full text-center px-3 py-2 mt-1 bg-teal-600 text-white rounded-md hover:bg-teal-700"
                   onClick={() => setOpen(false)}
+                  className="w-full text-center py-3.5 rounded-full bg-forest text-cream text-[11px] font-bold uppercase tracking-[0.2em]"
                 >
                   Get Started
                 </Link>
