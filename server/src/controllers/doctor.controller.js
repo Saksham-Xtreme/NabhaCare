@@ -49,15 +49,6 @@ export const getDoctors = async (req, res) => {
       matchStage.specialization = { $regex: new RegExp(req.query.specialization, 'i') };
     }
 
-    if (req.query.search) {
-      const searchRegex = new RegExp(req.query.search, 'i');
-      matchStage.$or = [
-        { specialization: searchRegex },
-        { qualification: searchRegex },
-        // User name field via lookup later
-      ];
-    }
-
     // Aggregation pipeline
     const pipeline = [
       { $match: matchStage },
@@ -73,10 +64,18 @@ export const getDoctors = async (req, res) => {
       { $match: { 'user.isActive': true } },
     ];
 
-    // Apply search on user name if provided
+    // Apply search across user name, specialization, and qualification after lookup
     if (req.query.search) {
-      const nameRegex = new RegExp(req.query.search, 'i');
-      pipeline.push({ $match: { 'user.name': nameRegex } });
+      const searchRegex = new RegExp(req.query.search, 'i');
+      pipeline.push({
+        $match: {
+          $or: [
+            { 'user.name': searchRegex },
+            { specialization: searchRegex },
+            { qualification: searchRegex },
+          ],
+        },
+      });
     }
 
     // Sorting

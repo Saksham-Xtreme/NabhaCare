@@ -35,6 +35,7 @@ import DoctorMedicalRecordDetail from '../pages/doctor/MedicalRecordDetail';
 import DoctorDocuments from '../pages/doctor/Documents';
 
 import AdminDashboard from '../pages/admin/Dashboard';
+import AdminLogin from '../pages/admin/AdminLogin';
 import AdminPendingDoctors from '../pages/admin/PendingDoctors';
 import AdminDoctors from '../pages/admin/Doctors';
 import AdminDoctorDetail from '../pages/admin/DoctorDetail';
@@ -69,6 +70,7 @@ export default function AppRouter() {
       <Route path="/register/patient" element={<RegisterPatient />} />
       <Route path="/register/doctor" element={<RegisterDoctor />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/auth/callback" element={<GoogleCallback />} />
 
       {/* Authenticated route that does not require completed profile */}
