@@ -14,12 +14,42 @@
   --color-forest: #01472e;
   --color-forest-deep: #012e1d;
 
+  /* Existing portal utilities inherit the same Forest and Sage palette. */
+  --color-slate-50: #fefae0;
+  --color-slate-100: #f4f2dc;
+  --color-slate-200: #e9edc9;
+  --color-slate-300: #ccd5ae;
+  --color-slate-400: #a3b18a;
+  --color-slate-500: #61745d;
+  --color-slate-600: #315b42;
+  --color-slate-700: #01472e;
+  --color-slate-800: #013b27;
+  --color-slate-900: #012e1d;
+
+  --color-blue-50: #f4f6e7;
+  --color-blue-100: #e9edc9;
+  --color-blue-200: #ccd5ae;
+  --color-blue-300: #a3b18a;
+  --color-blue-400: #67856d;
+  --color-blue-500: #286043;
+  --color-blue-600: #01472e;
+  --color-blue-700: #013b27;
+  --color-blue-800: #01331f;
+  --color-blue-900: #012e1d;
+
   --font-display: "Anton", sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --ease-premium: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 * {
   box-sizing: border-box;
+}
+
+*,
+*::before,
+*::after {
+  transition-timing-function: var(--ease-premium) !important;
 }
 
 html {

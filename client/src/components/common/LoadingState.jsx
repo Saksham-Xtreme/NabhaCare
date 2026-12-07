@@ -5,10 +5,10 @@ export default function LoadingState({ message = 'Loading...', variant = 'spinne
     return (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5" aria-busy="true" aria-label={message}>
         {[1, 2, 3].map((n) => (
-          <div key={n} className="bg-white rounded-xl border border-slate-200 p-5 animate-pulse">
-            <div className="h-4 w-1/3 bg-slate-200 rounded mb-3" />
-            <div className="h-7 w-1/2 bg-slate-200 rounded mb-2" />
-            <div className="h-3 w-2/3 bg-slate-100 rounded" />
+          <div key={n} className="rounded-[2rem] border-2 border-forest/10 bg-olive/35 p-6 animate-pulse">
+            <div className="mb-3 h-4 w-1/3 rounded-full bg-sage" />
+            <div className="mb-2 h-7 w-1/2 rounded-full bg-sage" />
+            <div className="h-3 w-2/3 rounded-full bg-sage/70" />
           </div>
         ))}
       </div>
@@ -16,9 +16,9 @@ export default function LoadingState({ message = 'Loading...', variant = 'spinne
   }
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-10 flex flex-col items-center justify-center text-center" aria-busy="true">
-      <div className="h-8 w-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-3" />
-      <p className="text-sm text-slate-600">{message}</p>
+    <div className="flex flex-col items-center justify-center rounded-[2rem] border-2 border-forest/10 bg-olive/35 p-10 text-center" aria-busy="true">
+      <div className="mb-3 h-8 w-8 animate-spin rounded-full border-4 border-forest border-t-transparent" />
+      <p className="text-sm text-forest/75">{message}</p>
     </div>
   );
 }

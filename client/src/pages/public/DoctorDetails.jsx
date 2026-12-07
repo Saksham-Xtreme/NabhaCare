@@ -1,14 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowLeft,
-  ShieldCheck,
-  Clock,
-  IndianRupee,
-  Languages,
-  MapPin,
-  GraduationCap,
-  CalendarPlus,
+  ArrowLeft, CalendarPlus, Clock3, GraduationCap, IndianRupee,
+  Languages, MapPin, ShieldCheck,
 } from 'lucide-react';
 import Header from '../../components/layout/Header';
 import Footer from '../../components/layout/Footer';
@@ -24,123 +18,105 @@ export default function DoctorDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadDoctor = async () => {
+  const loadDoctor = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const res = await getDoctorById(id);
-      setDoctor(res.data);
+      const response = await getDoctorById(id);
+      setDoctor(response.data);
     } catch (err) {
       setError(err.response?.data?.message || 'Doctor not found or unavailable.');
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    loadDoctor();
   }, [id]);
 
-  const bookPath =
-    isAuthenticated && role === 'PATIENT'
-      ? `/patient/book-appointment?doctorId=${id}`
-      : '/login';
+  useEffect(() => { loadDoctor(); }, [loadDoctor]);
+
+  const bookingAvailable = role !== 'DOCTOR' && role !== 'ADMIN';
+  const appointmentPath = `/patient/book-appointment?doctorId=${id}`;
+  const bookPath = isAuthenticated ? appointmentPath : `/login?redirect=${encodeURIComponent(appointmentPath)}`;
+  const location = doctor && [doctor.address?.village, doctor.address?.district, doctor.address?.state, doctor.address?.pincode].filter(Boolean).join(', ');
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col bg-cream">
       <Header />
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <Link
-          to="/find-doctors"
-          className="inline-flex items-center space-x-1.5 text-sm text-slate-600 hover:text-blue-600 mb-6"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Back to Doctors</span>
+      <main className={`mx-auto w-full max-w-7xl flex-1 px-4 pt-28 sm:px-6 sm:pt-32 lg:px-8 ${bookingAvailable ? 'pb-28 lg:pb-16' : 'pb-16'}`}>
+        <Link to="/find-doctors" className="mb-8 inline-flex min-h-10 items-center gap-2 rounded-full border border-forest/15 px-4 text-[10px] font-bold uppercase tracking-[0.18em] text-forest/80 transition hover:border-forest/35 hover:text-forest">
+          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" /> Back to Doctors
         </Link>
-
         {loading && <LoadingState message="Loading doctor profile..." />}
         {!loading && error && <ErrorState message={error} onRetry={loadDoctor} />}
-
         {!loading && !error && doctor && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-6 border-b border-slate-200">
-              <div>
-                <div className="flex items-center gap-3 flex-wrap">
-                  <h1 className="text-2xl font-bold text-slate-900">Dr. {doctor.name}</h1>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    Verified Doctor
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <article className="reveal rounded-[2.5rem] border-2 border-forest/10 bg-olive/45 p-6 sm:p-10">
+              <div className="flex flex-col gap-5 border-b border-forest/15 pb-7 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-cream px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-forest">
+                    <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" /> Admin-verified doctor
                   </span>
+                  <h1 className="font-display text-4xl leading-[0.95] text-forest sm:text-5xl">DR. {doctor.name?.toUpperCase()}</h1>
+                  <p className="mt-2 text-xs font-bold uppercase tracking-[0.2em] text-forest/75">{doctor.specialization}</p>
                 </div>
-                <p className="mt-1 text-base font-medium text-blue-700">{doctor.specialization}</p>
+                <div className="rounded-[1.5rem] bg-forest px-4 py-3 text-cream sm:max-w-52">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-sage">Verified profile</p>
+                  <p className="mt-1 text-sm leading-relaxed">Qualifications are reviewed before doctors appear in this directory.</p>
+                </div>
               </div>
 
-              {(role !== 'DOCTOR' && role !== 'ADMIN') && (
-                <Link
-                  to={bookPath}
-                  className="inline-flex items-center justify-center space-x-2 px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition shrink-0"
-                >
-                  <CalendarPlus className="h-4 w-4" />
-                  <span>{isAuthenticated ? 'Book Appointment' : 'Sign in to Book'}</span>
-                </Link>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-6 border-b border-slate-200 text-sm">
-              <div className="flex items-center gap-3 text-slate-700">
-                <GraduationCap className="h-5 w-5 text-blue-600 shrink-0" />
-                <div>
-                  <p className="text-xs text-slate-500">Qualification</p>
-                  <p className="font-medium">{doctor.qualification}</p>
+              <dl className="grid grid-cols-1 gap-3 py-7 sm:grid-cols-2">
+                <div className="flex items-start gap-3 rounded-[1.5rem] bg-cream p-4">
+                  <GraduationCap aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
+                  <div><dt className="text-[10px] font-bold uppercase tracking-[0.16em] text-forest/60">Qualification</dt><dd className="mt-1 text-sm font-semibold text-forest">{doctor.qualification || 'Not provided'}</dd></div>
                 </div>
-              </div>
-              <div className="flex items-center gap-3 text-slate-700">
-                <Clock className="h-5 w-5 text-blue-600 shrink-0" />
-                <div>
-                  <p className="text-xs text-slate-500">Experience</p>
-                  <p className="font-medium">{doctor.experienceYears} years</p>
+                <div className="flex items-start gap-3 rounded-[1.5rem] bg-cream p-4">
+                  <Clock3 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
+                  <div><dt className="text-[10px] font-bold uppercase tracking-[0.16em] text-forest/60">Experience</dt><dd className="mt-1 text-sm font-semibold text-forest">{doctor.experienceYears} years</dd></div>
                 </div>
-              </div>
-              <div className="flex items-center gap-3 text-slate-700">
-                <IndianRupee className="h-5 w-5 text-blue-600 shrink-0" />
-                <div>
-                  <p className="text-xs text-slate-500">Consultation Fee</p>
-                  <p className="font-medium">
-                    {doctor.consultationFee > 0 ? `₹${doctor.consultationFee}` : 'Free'}
-                  </p>
+                <div className="flex items-start gap-3 rounded-[1.5rem] bg-cream p-4">
+                  <IndianRupee aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
+                  <div><dt className="text-[10px] font-bold uppercase tracking-[0.16em] text-forest/60">Consultation fee</dt><dd className="mt-1 text-sm font-semibold text-forest">{doctor.consultationFee > 0 ? `₹${doctor.consultationFee}` : 'Free'}</dd></div>
                 </div>
-              </div>
-              <div className="flex items-center gap-3 text-slate-700">
-                <Languages className="h-5 w-5 text-blue-600 shrink-0" />
-                <div>
-                  <p className="text-xs text-slate-500">Languages</p>
-                  <p className="font-medium">{doctor.languages?.join(', ') || 'English'}</p>
+                <div className="flex items-start gap-3 rounded-[1.5rem] bg-cream p-4">
+                  <Languages aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
+                  <div><dt className="text-[10px] font-bold uppercase tracking-[0.16em] text-forest/60">Languages</dt><dd className="mt-1 text-sm font-semibold text-forest">{doctor.languages?.length ? doctor.languages.join(', ') : 'Not provided'}</dd></div>
                 </div>
-              </div>
-              {doctor.address && (doctor.address.village || doctor.address.district) && (
-                <div className="flex items-center gap-3 text-slate-700 sm:col-span-2">
-                  <MapPin className="h-5 w-5 text-blue-600 shrink-0" />
-                  <div>
-                    <p className="text-xs text-slate-500">Location</p>
-                    <p className="font-medium">
-                      {[doctor.address.village, doctor.address.district, doctor.address.state, doctor.address.pincode]
-                        .filter(Boolean)
-                        .join(', ')}
-                    </p>
+                {location && (
+                  <div className="flex items-start gap-3 rounded-[1.5rem] bg-cream p-4 sm:col-span-2">
+                    <MapPin aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
+                    <div><dt className="text-[10px] font-bold uppercase tracking-[0.16em] text-forest/60">Location</dt><dd className="mt-1 text-sm font-semibold text-forest">{location}</dd></div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </dl>
 
-            <div className="pt-6">
-              <h2 className="text-base font-semibold text-slate-900">About</h2>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                {doctor.bio || 'No biography provided by the doctor yet.'}
-              </p>
-            </div>
+              <div className="border-t border-forest/15 pt-6">
+                <h2 className="text-[11px] font-bold uppercase tracking-[0.2em] text-forest/65">About the doctor</h2>
+                <p className="mt-3 max-w-3xl text-sm leading-relaxed text-forest/80 sm:text-base">{doctor.bio || 'No biography provided by the doctor yet.'}</p>
+              </div>
+            </article>
+
+            {bookingAvailable && (
+              <aside className="hidden lg:sticky lg:top-24 lg:block">
+                <div className="rounded-[2rem] bg-forest p-6 text-cream">
+                  <CalendarPlus aria-hidden="true" className="h-6 w-6 text-sage" />
+                  <h2 className="mt-4 font-display text-3xl leading-none">BOOK A VISIT</h2>
+                  <p className="mt-3 text-sm leading-relaxed text-sage">Choose an available time and send an appointment request.</p>
+                  <Link to={bookPath} className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-cream px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-forest transition hover:bg-sage">
+                    {isAuthenticated ? 'Choose a time' : 'Sign in to book'}
+                  </Link>
+                </div>
+              </aside>
+            )}
           </div>
         )}
       </main>
+      {bookingAvailable && !loading && !error && doctor && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-forest/15 bg-cream/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+          <Link to={bookPath} className="mx-auto flex min-h-12 max-w-lg items-center justify-center gap-2 rounded-full bg-forest px-6 text-[11px] font-bold uppercase tracking-[0.18em] text-cream transition hover:bg-forest-deep">
+            <CalendarPlus aria-hidden="true" className="h-4 w-4" /> {isAuthenticated ? 'Book Appointment' : 'Sign in to Book'}
+          </Link>
+        </div>
+      )}
       <Footer />
     </div>
   );
