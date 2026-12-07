@@ -54,3 +54,24 @@ Base URL: `VITE_API_URL=http://localhost:8080/api` (Axios `baseURL` includes `/a
 - `GET /admin/users/:id` — **Added**; Protected (`ADMIN`)
 - `PATCH /admin/users/:id/status` — Protected (`ADMIN`); toggles `isActive` (blocks self-deactivation)
 - `GET /admin/appointments` — **Added**; Protected (`ADMIN`); excludes clinical notes/records
+
+## Frontend routes and API wiring
+
+The React Router configuration is in `client/src/routes/AppRouter.jsx`. All listed client paths are relative to the frontend origin; authenticated route groups are protected by session and role guards. Client API requests use the services in `client/src/services/` and omit `/api` because Axios `baseURL` already includes it.
+
+| Frontend path(s) | Access | API services |
+|---|---|---|
+| `/`, `/find-doctors`, `/doctors/:id`, `/about`, `/contact` | Public | Public directory/detail use `doctorService` (`GET /doctors`, `GET /doctors/:id`) |
+| `/register`, `/register/patient`, `/register/doctor`, `/login`, `/admin/login`, `/auth/callback` | Public | `authService` (`POST /auth/register`, `POST /auth/login`, Google OAuth, `GET /auth/me`) |
+| `/complete-profile` | Signed in; incomplete profile allowed | `PATCH /auth/complete-profile` |
+| `/dashboard` | Signed in; redirects by role | No direct API call |
+| `/patient/dashboard`, `/patient/profile`, `/patient/doctors`, `/patient/doctors/:id`, `/patient/book-appointment`, `/patient/appointments`, `/patient/appointments/:id`, `/patient/medical-records`, `/patient/medical-records/:id`, `/patient/documents` | `PATIENT` | `authService`, `userService`, `doctorService`, `appointmentService`, `medicalRecordService`, `medicalDocumentService` |
+| `/doctor/dashboard`, `/doctor/profile`, `/doctor/availability`, `/doctor/appointments`, `/doctor/appointments/:id`, `/doctor/patients`, `/doctor/patients/:id`, `/doctor/medical-records`, `/doctor/medical-records/:id`, `/doctor/documents` | `DOCTOR` | `doctorService`, `appointmentService`, `medicalRecordService`, `medicalDocumentService` |
+| `/admin/dashboard`, `/admin/doctors`, `/admin/doctors/pending`, `/admin/doctors/:id`, `/admin/users`, `/admin/users/:id`, `/admin/appointments` | `ADMIN` | `adminService` |
+| `*` | Public fallback to `/` | No direct API call |
+
+The shared navigation exposes public pages, registration, sign-in, and Patient/Doctor Google OAuth. `Login.jsx` honors a `redirect` query path or the protected route's saved path. OAuth keeps that destination in session storage, then `GoogleCallback.jsx` accepts only same-origin app paths and sends incomplete profiles to `/complete-profile`.
+
+The Vercel SPA rewrite in `client/vercel.json` serves `index.html` for direct requests to nested React routes, including `/auth/callback` and role-specific dashboards, so a refresh or OAuth return URL reaches React Router.
+
+The API allows credentialed browser requests from the two local development origins and the exact origin parsed from server `CLIENT_URL`. Set `CLIENT_URL` to the deployed frontend origin for hosted login, profile fetches, and Google OAuth callback requests.

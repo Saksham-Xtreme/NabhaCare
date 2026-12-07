@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getDashboardPath, useAuth } from '../../context/AuthContext';
+import { getSafeInternalPath } from '../../services/authService';
 
 export default function GoogleCallback() {
   const { handleOAuthCallback } = useAuth();
@@ -14,7 +15,9 @@ export default function GoogleCallback() {
       const hash = window.location.hash.replace(/^#/, '');
       const params = new URLSearchParams(hash);
       const token = params.get('token');
-      const nextPath = params.get('next');
+      const callbackPath = getSafeInternalPath(params.get('next'));
+      const storedPath = getSafeInternalPath(window.sessionStorage.getItem('oauth_next_path'));
+      window.sessionStorage.removeItem('oauth_next_path');
 
       // Remove sensitive token from URL fragment immediately
       window.history.replaceState(null, '', window.location.pathname);
@@ -30,12 +33,17 @@ export default function GoogleCallback() {
         const user = await handleOAuthCallback(token);
         if (!active) return;
 
-        if (!user?.isProfileComplete || nextPath === '/complete-profile') {
+        if (!user?.isProfileComplete) {
           navigate('/complete-profile', { replace: true });
           return;
         }
 
-        navigate(getDashboardPath(user.role), { replace: true });
+        const destination = storedPath && storedPath !== '/complete-profile'
+          ? storedPath
+          : callbackPath && callbackPath !== '/complete-profile'
+            ? callbackPath
+            : getDashboardPath(user.role);
+        navigate(destination, { replace: true });
       } catch {
         if (active) {
           setError('Could not complete Google sign-in.');

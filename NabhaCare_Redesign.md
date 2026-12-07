@@ -8467,3 +8467,563 @@ export default function ErrorState({
 - Unauthenticated booking links preserve the selected doctor through `?redirect=`. Doctor and admin roles do not get patient booking actions.
 - `client/src/assets/hero.png` exists; no new image was needed. The contact notice still explains that email delivery is not configured and the service is not for emergencies.
 - `npm run lint` exits successfully but reports existing React warnings elsewhere in the app.
+
+# Navigation & OAuth Routing (Dec 8, 2026)
+
+Shared navigation now includes role-specific Google sign-in on desktop and mobile. Password and OAuth sign-in honor safe same-origin destinations, and Vercel serves the SPA entry point for nested React routes. Backend CORS includes the exact origin configured in `CLIENT_URL`.
+
+## `client/src/components/layout/Header.jsx`
+
+```jsx
+import { Link, useNavigate } from 'react-router-dom';
+import { Menu, X, LogOut, ChevronDown } from 'lucide-react';
+import { useState } from 'react';
+import { getDashboardPath, useAuth } from '../../context/AuthContext';
+import { getGoogleAuthUrl, saveOAuthRedirect } from '../../services/authService';
+
+export default function Header() {
+  const [open, setOpen] = useState(false);
+  const [googleMenuOpen, setGoogleMenuOpen] = useState(false);
+  const { isAuthenticated, user, isProfileComplete, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const navLinks = [
+    { to: '/', label: 'Home' },
+    { to: '/find-doctors', label: 'Find Doctors' },
+    { to: '/about', label: 'About' },
+    { to: '/contact', label: 'Contact' },
+  ];
+
+  const dashboardTarget = isProfileComplete
+    ? getDashboardPath(user?.role)
+    : '/complete-profile';
+
+  const handleLogout = () => {
+    logout();
+    setOpen(false);
+    navigate('/', { replace: true });
+  };
+
+  const closeMenus = () => {
+    setOpen(false);
+    setGoogleMenuOpen(false);
+  };
+
+  return (
+    <header className="fixed top-0 inset-x-0 z-50 h-20 flex items-center">
+      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        {/* Logo */}
+        <Link
+          to="/"
+          onClick={closeMenus}
+          className="shrink-0 font-sans font-extrabold text-lg tracking-tight text-forest"
+        >
+          <span className="text-moss">-</span>NABHACARE
+        </Link>
+
+        {/* Desktop pill nav */}
+        <nav
+          className="hidden md:flex items-center gap-1 px-2 py-2 rounded-full border border-forest/10 shadow-sm"
+          style={{ background: 'rgba(254,250,224,0.65)', backdropFilter: 'blur(16px)' }}
+        >
+          {navLinks.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className="px-4 py-2 rounded-full text-[11px] font-bold uppercase tracking-[0.2em] text-forest/70 hover:text-forest hover:bg-white/60 transition"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+
+        {/* Desktop actions */}
+        <div className="hidden md:flex items-center gap-2">
+          {isAuthenticated ? (
+            <>
+              <Link
+                to={dashboardTarget}
+                className="px-5 py-2.5 rounded-full bg-forest text-cream text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-forest-deep transition"
+              >
+                Dashboard
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-forest/20 text-forest text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-forest/5 transition cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-[0.15em] text-forest/80 hover:text-forest transition"
+              >
+                Sign in
+              </Link>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setGoogleMenuOpen((value) => !value)}
+                  aria-haspopup="menu"
+                  aria-expanded={googleMenuOpen}
+                  className="inline-flex items-center gap-2 rounded-full border border-forest/20 px-3 py-2.5 text-[10px] font-bold uppercase tracking-[0.1em] text-forest hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/50"
+                >
+                  <GoogleMark />
+                  Google
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${googleMenuOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {googleMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-[calc(100%+0.6rem)] z-50 w-56 rounded-2xl border border-forest/10 bg-cream p-2 shadow-lg shadow-forest/15"
+                  >
+                    <p className="px-3 pb-1 pt-2 text-[9px] font-bold uppercase tracking-[0.2em] text-forest/55">Continue as</p>
+                    <a role="menuitem" href={getGoogleAuthUrl('PATIENT')} onClick={() => saveOAuthRedirect(null)} className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-forest hover:bg-sage/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/50">Patient</a>
+                    <a role="menuitem" href={getGoogleAuthUrl('DOCTOR')} onClick={() => saveOAuthRedirect(null)} className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-forest hover:bg-sage/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/50">Doctor</a>
+                  </div>
+                )}
+              </div>
+              <Link
+                to="/register"
+                className="px-5 py-2.5 rounded-full bg-forest text-cream text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-forest-deep transition"
+                onClick={closeMenus}
+              >
+                Get Started
+              </Link>
+            </>
+          )}
+        </div>
+
+        {/* Mobile toggle */}
+        <button
+          className="md:hidden p-2 rounded-full border border-forest/15 text-forest"
+          onClick={() => setOpen(!open)}
+          aria-label="Toggle menu"
+          aria-expanded={open}
+        >
+          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </div>
+
+      {/* Mobile full-screen overlay */}
+      {open && (
+        <nav className="md:hidden fixed inset-0 top-20 bg-cream z-40 flex flex-col px-6 py-10">
+          <div className="flex-1 flex flex-col justify-center gap-2">
+            {navLinks.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                onClick={closeMenus}
+                className="font-display text-4xl leading-none text-forest py-3 border-b border-forest/10"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
+
+          <div className="flex flex-col gap-3 pb-4">
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to={dashboardTarget}
+                  onClick={closeMenus}
+                  className="w-full text-center py-3.5 rounded-full bg-forest text-cream text-[11px] font-bold uppercase tracking-[0.2em]"
+                >
+                  Dashboard
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full text-center py-3.5 rounded-full border border-forest/20 text-forest text-[11px] font-bold uppercase tracking-[0.2em]"
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  onClick={closeMenus}
+                  className="w-full text-center py-3.5 rounded-full border border-forest/20 text-forest text-[11px] font-bold uppercase tracking-[0.2em]"
+                >
+                  Sign in
+                </Link>
+                <div className="grid grid-cols-2 gap-3">
+                  <a href={getGoogleAuthUrl('PATIENT')} onClick={() => saveOAuthRedirect(null)} className="w-full text-center py-3 rounded-full border border-forest/20 text-forest text-[10px] font-bold uppercase tracking-[0.1em]">Google · Patient</a>
+                  <a href={getGoogleAuthUrl('DOCTOR')} onClick={() => saveOAuthRedirect(null)} className="w-full text-center py-3 rounded-full border border-forest/20 text-forest text-[10px] font-bold uppercase tracking-[0.1em]">Google · Doctor</a>
+                </div>
+                <Link
+                  to="/register"
+                  onClick={closeMenus}
+                  className="w-full text-center py-3.5 rounded-full bg-forest text-cream text-[11px] font-bold uppercase tracking-[0.2em]"
+                >
+                  Get Started
+                </Link>
+              </>
+            )}
+          </div>
+        </nav>
+      )}
+    </header>
+  );
+}
+
+function GoogleMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 48 48" className="h-4 w-4">
+      <path fill="#FFC107" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.9 6-15Z" />
+      <path fill="#FF3D00" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4.1 2-6.8 2-5.2 0-9.6-3.5-11.2-8.2H5.9v5.2A20 20 0 0 0 24 44Z" />
+      <path fill="#4CAF50" d="M12.8 27.8a12 12 0 0 1 0-7.6V15H5.9a20 20 0 0 0 0 18Z" />
+      <path fill="#1976D2" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.9 15l6.9 5.2c1.6-4.7 6-8.1 11.2-8.1Z" />
+    </svg>
+  );
+}
+```
+
+## `client/src/pages/auth/Login.jsx`
+
+```jsx
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
+import Header from '../../components/layout/Header';
+import Footer from '../../components/layout/Footer';
+import { getDashboardPath, useAuth } from '../../context/AuthContext';
+import { getGoogleAuthUrl, getSafeInternalPath, saveOAuthRedirect } from '../../services/authService';
+
+const OAUTH_ERROR_MESSAGES = {
+  google_cancelled: 'Google sign-in was cancelled.',
+  invalid_oauth_state: 'Google authentication session expired. Please try again.',
+  account_inactive: 'Your account is inactive. Please contact support.',
+  role_mismatch: 'This Google account is already registered under a different role.',
+  google_account_conflict: 'An account conflict occurred with this Google email.',
+  google_auth_failed: 'Google authentication failed. Please try again.',
+};
+
+export default function Login() {
+  const { login, isAuthenticated, user, isProfileComplete } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  const oauthErrorCode = searchParams.get('error');
+  const requestedPath = getSafeInternalPath(searchParams.get('redirect'));
+  const statePath = getSafeInternalPath(location.state?.from?.pathname);
+  const destination = requestedPath || statePath;
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState(
+    oauthErrorCode ? OAUTH_ERROR_MESSAGES[oauthErrorCode] || 'Authentication failed.' : ''
+  );
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      if (!isProfileComplete) {
+        navigate('/complete-profile', { replace: true });
+      } else {
+        navigate(destination || getDashboardPath(user.role), { replace: true });
+      }
+    }
+  }, [isAuthenticated, user, isProfileComplete, navigate, destination]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (!email.trim() || !password) {
+      setError('Email and password are required.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await login({ email: email.trim(), password });
+      if (!res.user.isProfileComplete) {
+        navigate('/complete-profile', { replace: true });
+        return;
+      }
+      navigate(destination || getDashboardPath(res.user.role), { replace: true });
+    } catch (err) {
+      setError(err.response?.data?.message || 'Invalid email or password.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50">
+      <Header />
+      <main className="flex-1 flex items-center justify-center px-4 py-12">
+        <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+          <h1 className="text-2xl font-bold text-slate-900">Sign in to NabhaCare</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Access your consultations, records, and medical documents.
+          </p>
+
+          {error && (
+            <div
+              role="alert"
+              className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700"
+            >
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Email Address
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full px-3 py-2 pr-10 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-slate-700"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-2.5 px-4 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 disabled:opacity-60 transition cursor-pointer"
+            >
+              {submitting ? 'Signing in...' : 'Sign In'}
+            </button>
+          </form>
+
+          <div className="mt-6 pt-5 border-t border-slate-200">
+            <p className="text-xs font-medium text-slate-500 uppercase tracking-wider text-center mb-3">
+              Or continue with Google
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <a
+                href={getGoogleAuthUrl('PATIENT')}
+                onClick={() => saveOAuthRedirect(destination)}
+                className="inline-flex items-center justify-center px-3 py-2 border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition"
+              >
+                Google (Patient)
+              </a>
+              <a
+                href={getGoogleAuthUrl('DOCTOR')}
+                onClick={() => saveOAuthRedirect(destination)}
+                className="inline-flex items-center justify-center px-3 py-2 border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition"
+              >
+                Google (Doctor)
+              </a>
+            </div>
+          </div>
+
+          <p className="mt-6 text-center text-sm text-slate-600">
+            New to NabhaCare?{' '}
+            <Link to="/register" className="text-blue-600 font-medium hover:underline">
+              Create an account
+            </Link>
+          </p>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+```
+
+## `client/src/pages/auth/GoogleCallback.jsx`
+
+```jsx
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { getDashboardPath, useAuth } from '../../context/AuthContext';
+import { getSafeInternalPath } from '../../services/authService';
+
+export default function GoogleCallback() {
+  const { handleOAuthCallback } = useAuth();
+  const navigate = useNavigate();
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+
+    const processCallback = async () => {
+      const hash = window.location.hash.replace(/^#/, '');
+      const params = new URLSearchParams(hash);
+      const token = params.get('token');
+      const callbackPath = getSafeInternalPath(params.get('next'));
+      const storedPath = getSafeInternalPath(window.sessionStorage.getItem('oauth_next_path'));
+      window.sessionStorage.removeItem('oauth_next_path');
+
+      // Remove sensitive token from URL fragment immediately
+      window.history.replaceState(null, '', window.location.pathname);
+
+      if (!token) {
+        if (active) {
+          navigate('/login?error=google_auth_failed', { replace: true });
+        }
+        return;
+      }
+
+      try {
+        const user = await handleOAuthCallback(token);
+        if (!active) return;
+
+        if (!user?.isProfileComplete) {
+          navigate('/complete-profile', { replace: true });
+          return;
+        }
+
+        const destination = storedPath && storedPath !== '/complete-profile'
+          ? storedPath
+          : callbackPath && callbackPath !== '/complete-profile'
+            ? callbackPath
+            : getDashboardPath(user.role);
+        navigate(destination, { replace: true });
+      } catch {
+        if (active) {
+          setError('Could not complete Google sign-in.');
+          navigate('/login?error=google_auth_failed', { replace: true });
+        }
+      }
+    };
+
+    processCallback();
+    return () => {
+      active = false;
+    };
+  }, [handleOAuthCallback, navigate]);
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+      <div className="bg-white rounded-xl border border-slate-200 p-8 shadow-sm text-center max-w-sm w-full">
+        <div className="h-8 w-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+        <h1 className="text-lg font-semibold text-slate-900">
+          {error ? 'Redirecting...' : 'Completing Google Sign-In'}
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Please wait while we verify your session.
+        </p>
+      </div>
+    </div>
+  );
+}
+```
+
+## `client/src/services/authService.js`
+
+```js
+import api from '../lib/api';
+
+const API_BASE = import.meta.env.VITE_API_URL || '';
+
+/**
+ * Register a new PATIENT or DOCTOR account.
+ * POST /auth/register
+ */
+export async function registerUser(payload) {
+  // Axios baseURL already includes '/api', so we only use the route after that.
+  const { data } = await api.post('/auth/register', payload);
+  return data;
+}
+
+/**
+ * Log in with email and password.
+ * POST /auth/login
+ */
+export async function loginUser(credentials) {
+  const { data } = await api.post('/auth/login', credentials);
+  return data;
+}
+
+/**
+ * Fetch the currently authenticated user.
+ * GET /auth/me
+ */
+export async function fetchCurrentUser() {
+  const { data } = await api.get('/auth/me');
+  return data;
+}
+
+/**
+ * Complete profile for a Google OAuth user.
+ * PATCH /auth/complete-profile
+ */
+export async function completeUserProfile(payload) {
+  const { data } = await api.patch('/auth/complete-profile', payload);
+  return data;
+}
+
+/**
+ * Build the backend Google OAuth start URL for the selected role.
+ * GET /auth/google?role=PATIENT|DOCTOR
+ */
+export function getGoogleAuthUrl(role) {
+  // API_BASE already ends with '/api', so we append the route without another '/api'.
+  return `${API_BASE}/auth/google?role=${encodeURIComponent(role)}`;
+}
+
+export function saveOAuthRedirect(nextPath) {
+  if (typeof window === 'undefined') return;
+  const safePath = getSafeInternalPath(nextPath);
+  if (safePath) window.sessionStorage.setItem('oauth_next_path', safePath);
+  else window.sessionStorage.removeItem('oauth_next_path');
+}
+
+/** Only accept a same-origin app path as an authentication destination. */
+export function getSafeInternalPath(candidate) {
+  if (typeof candidate !== 'string' || !candidate.startsWith('/') || candidate.startsWith('//') || candidate.includes('\\')) {
+    return null;
+  }
+
+  try {
+    const url = new URL(candidate, window.location.origin);
+    if (url.origin !== window.location.origin) return null;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return null;
+  }
+}
+```
+
+## `client/vercel.json`
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
+```

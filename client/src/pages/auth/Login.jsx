@@ -4,7 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import Header from '../../components/layout/Header';
 import Footer from '../../components/layout/Footer';
 import { getDashboardPath, useAuth } from '../../context/AuthContext';
-import { getGoogleAuthUrl } from '../../services/authService';
+import { getGoogleAuthUrl, getSafeInternalPath, saveOAuthRedirect } from '../../services/authService';
 
 const OAUTH_ERROR_MESSAGES = {
   google_cancelled: 'Google sign-in was cancelled.',
@@ -22,6 +22,9 @@ export default function Login() {
   const [searchParams] = useSearchParams();
 
   const oauthErrorCode = searchParams.get('error');
+  const requestedPath = getSafeInternalPath(searchParams.get('redirect'));
+  const statePath = getSafeInternalPath(location.state?.from?.pathname);
+  const destination = requestedPath || statePath;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -35,10 +38,10 @@ export default function Login() {
       if (!isProfileComplete) {
         navigate('/complete-profile', { replace: true });
       } else {
-        navigate(getDashboardPath(user.role), { replace: true });
+        navigate(destination || getDashboardPath(user.role), { replace: true });
       }
     }
-  }, [isAuthenticated, user, isProfileComplete, navigate]);
+  }, [isAuthenticated, user, isProfileComplete, navigate, destination]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -56,8 +59,7 @@ export default function Login() {
         navigate('/complete-profile', { replace: true });
         return;
       }
-      const fromPath = location.state?.from?.pathname;
-      navigate(fromPath || getDashboardPath(res.user.role), { replace: true });
+      navigate(destination || getDashboardPath(res.user.role), { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Invalid email or password.');
     } finally {
@@ -139,12 +141,14 @@ export default function Login() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <a
                 href={getGoogleAuthUrl('PATIENT')}
+                onClick={() => saveOAuthRedirect(destination)}
                 className="inline-flex items-center justify-center px-3 py-2 border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition"
               >
                 Google (Patient)
               </a>
               <a
                 href={getGoogleAuthUrl('DOCTOR')}
+                onClick={() => saveOAuthRedirect(destination)}
                 className="inline-flex items-center justify-center px-3 py-2 border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition"
               >
                 Google (Doctor)

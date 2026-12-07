@@ -162,12 +162,12 @@ if (process.env.NODE_ENV === 'production') throw new Error('Use the production a
 #### A-08 — CORS only permits localhost origins
 
 - **Severity:** MEDIUM
-- **Status:** STATIC ONLY
+- **Status:** FIXED IN WORKSPACE; deployment not rechecked
 - **File:** `server/src/app.js:22-33`
-- **What is wrong:** Credentialed CORS permits only `http://localhost:5173` and `http://127.0.0.1:5173`; there is no configured deployed frontend origin. If the client is hosted on Vercel or another non-local origin, browsers block its API requests.
+- **What was wrong:** Credentialed CORS permitted only `http://localhost:5173` and `http://127.0.0.1:5173`; the deployed client origin was not allowed. The server now adds the origin from `CLIENT_URL` to its exact allow-list.
 - **How to reproduce:** From the deployed client origin, issue a request and inspect the missing `Access-Control-Allow-Origin` response. Deployment was not contacted.
-- **Real impact:** Hosted demo users cannot use the frontend against this API.
-- **Minimal fix:** Read an explicit allow-list from environment configuration and validate it at startup; keep credentials enabled only for exact allowed origins.
+- **Real impact:** Without the workspace fix deployed and `CLIENT_URL` configured to the frontend origin, browsers still block hosted client API calls.
+- **Minimal fix:** Applied: add the parsed `CLIENT_URL` origin to the exact CORS allow-list while retaining credentialed requests. No wildcard origin was introduced.
 
 ## 5. Authorization matrix
 
@@ -238,7 +238,7 @@ Installed direct dependency versions from `npm ls --depth=0` (package ranges are
 - **A-03 (S):** Clamp and validate pagination for all list endpoints.
 - **A-05 (S):** Compare admin/user IDs canonically to enforce the self-deactivation guard.
 - **A-06 (S):** Reject approvals after appointment time.
-- **A-08 (S):** Configure the real deployed frontend origin in the CORS allow-list before hosting the demo.
+- **A-08 (S):** Deploy the workspace CORS change and set production `CLIENT_URL` to the frontend origin before hosting the demo.
 
 ### Fix soon
 

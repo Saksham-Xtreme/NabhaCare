@@ -20,11 +20,16 @@ const app = express();
 app.use(helmet());
 
 // CORS
+const clientOrigin = process.env.CLIENT_URL
+  ? new URL(process.env.CLIENT_URL).origin
+  : null;
+
 app.use(
   cors({
     origin: [
       'http://localhost:5173',
       'http://127.0.0.1:5173',
+      ...(clientOrigin ? [clientOrigin] : []),
     ],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

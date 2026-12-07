@@ -47,3 +47,25 @@ export function getGoogleAuthUrl(role) {
   // API_BASE already ends with '/api', so we append the route without another '/api'.
   return `${API_BASE}/auth/google?role=${encodeURIComponent(role)}`;
 }
+
+export function saveOAuthRedirect(nextPath) {
+  if (typeof window === 'undefined') return;
+  const safePath = getSafeInternalPath(nextPath);
+  if (safePath) window.sessionStorage.setItem('oauth_next_path', safePath);
+  else window.sessionStorage.removeItem('oauth_next_path');
+}
+
+/** Only accept a same-origin app path as an authentication destination. */
+export function getSafeInternalPath(candidate) {
+  if (typeof candidate !== 'string' || !candidate.startsWith('/') || candidate.startsWith('//') || candidate.includes('\\')) {
+    return null;
+  }
+
+  try {
+    const url = new URL(candidate, window.location.origin);
+    if (url.origin !== window.location.origin) return null;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return null;
+  }
+}
