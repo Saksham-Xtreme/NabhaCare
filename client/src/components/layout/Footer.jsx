@@ -75,9 +75,10 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] uppercase tracking-[0.2em] text-sage/40">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center text-[11px] uppercase tracking-[0.2em] text-sage/40">
           <span>© {new Date().getFullYear()} NabhaCare — academic project</span>
           <span>Built for rural access in Punjab</span>
+          <span>Designed &amp; developed by Saksham Tripathi</span>
         </div>
       </div>
     </footer>
