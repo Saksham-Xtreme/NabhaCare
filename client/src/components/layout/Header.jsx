@@ -39,7 +39,7 @@ export default function Header() {
         <Link
           to="/"
           onClick={closeMenus}
-          className="shrink-0 font-sans font-extrabold text-lg tracking-tight text-forest"
+          className="shrink-0 rounded-full border border-forest/10 bg-olive/70 px-4 py-2 font-sans font-extrabold text-lg tracking-tight text-forest transition hover:bg-olive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/50"
         >
           <span className="text-moss">-</span>NABHACARE
         </Link>
@@ -66,14 +66,14 @@ export default function Header() {
             <>
               <Link
                 to={dashboardTarget}
-                className="px-5 py-2.5 rounded-full bg-forest text-cream text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-forest-deep transition"
+                className="px-5 py-2.5 rounded-full bg-forest text-cream text-[11px] font-bold uppercase tracking-[0.2em] shadow-sm shadow-forest/20 hover:bg-forest-deep transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:ring-offset-2"
               >
                 Dashboard
               </Link>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-forest/20 text-forest text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-forest/5 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-forest/15 bg-sage/60 text-forest text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-sage transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:ring-offset-2"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Logout
@@ -154,14 +154,14 @@ export default function Header() {
                 <Link
                   to={dashboardTarget}
                   onClick={closeMenus}
-                  className="w-full text-center py-3.5 rounded-full bg-forest text-cream text-[11px] font-bold uppercase tracking-[0.2em]"
+                  className="w-full text-center py-3.5 rounded-full bg-forest text-cream text-[11px] font-bold uppercase tracking-[0.2em] shadow-sm shadow-forest/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:ring-offset-2"
                 >
                   Dashboard
                 </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="w-full text-center py-3.5 rounded-full border border-forest/20 text-forest text-[11px] font-bold uppercase tracking-[0.2em]"
+                  className="w-full text-center py-3.5 rounded-full border border-forest/15 bg-sage/60 text-forest text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-sage transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:ring-offset-2"
                 >
                   Logout
                 </button>
