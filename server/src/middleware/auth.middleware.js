@@ -39,7 +39,9 @@ const protect = async (req, res, next) => {
       role: user.role,
       email: user.email,
       authProvider: user.authProvider,
-      isProfileComplete: user.isProfileComplete,
+      // Local accounts complete onboarding during registration. Treat legacy
+      // LOCAL rows with the old schema default as complete as well.
+      isProfileComplete: user.authProvider === 'LOCAL' || user.isProfileComplete,
     };
 
     next();

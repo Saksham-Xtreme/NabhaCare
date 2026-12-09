@@ -49,7 +49,10 @@ const formatUserResponse = (user) => ({
   phone: user.phone,
   role: user.role,
   authProvider: user.authProvider,
-  isProfileComplete: user.isProfileComplete,
+  // Local registration collects the required account details up front.
+  // Older LOCAL rows may still have the schema default (false), so only
+  // Google accounts need this follow-up completion flow.
+  isProfileComplete: user.authProvider === 'LOCAL' || user.isProfileComplete,
   dateOfBirth: user.dateOfBirth || null,
   gender: user.gender || 'PREFER_NOT_TO_SAY',
   address: user.address || { village: '', district: '', state: 'Punjab', pincode: '' },

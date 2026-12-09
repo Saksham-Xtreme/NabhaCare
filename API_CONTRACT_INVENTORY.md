@@ -72,6 +72,8 @@ The React Router configuration is in `client/src/routes/AppRouter.jsx`. All list
 
 The shared navigation exposes public pages, registration, sign-in, and Patient/Doctor Google OAuth. `Login.jsx` honors a `redirect` query path or the protected route's saved path. OAuth keeps that destination in session storage, then `GoogleCallback.jsx` accepts only same-origin app paths and sends incomplete profiles to `/complete-profile`.
 
+Profile completion is required only for incomplete Google sign-ups. Local accounts collect their required details during registration; the server and client treat LOCAL accounts as complete, including legacy rows with a false database default, so later logins go directly to the dashboard.
+
 The Vercel SPA rewrite in `client/vercel.json` serves `index.html` for direct requests to nested React routes, including `/auth/callback` and role-specific dashboards, so a refresh or OAuth return URL reaches React Router.
 
 The API allows credentialed browser requests from the two local development origins and the exact origin parsed from server `CLIENT_URL`. Set `CLIENT_URL` to the deployed frontend origin for hosted login, profile fetches, and Google OAuth callback requests.

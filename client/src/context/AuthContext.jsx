@@ -124,7 +124,8 @@ export function AuthProvider({ children }) {
       isAuthenticated: Boolean(user),
       isLoading,
       role: user?.role || null,
-      isProfileComplete: Boolean(user?.isProfileComplete),
+      isProfileComplete:
+        user?.authProvider === 'LOCAL' || Boolean(user?.isProfileComplete),
       register,
       login,
       handleOAuthCallback,
